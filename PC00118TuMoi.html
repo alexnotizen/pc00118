@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 18 – TỪ MỚI</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(720px,94vw); padding:28px 0 36px}
+h1{text-align:center;margin:0 0 8px;font-size:28px}
+.progress{text-align:center;font-size:15px;color:#666;margin-bottom:14px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:461px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  padding:30px; border:1px solid #e6eaf0; text-align:center;
+}
+.zh{
+  color: #e53e3e;
+  font-weight: bold;
+}
+/* Phóng to chữ Hán mặt trước */
+.front .han{font-size:160px; line-height: 1.2;}
+
+.back{transform:rotateY(180deg); justify-content:flex-start; padding-top:24px; overflow-y:auto;}
+/* Phóng to chữ Hán mặt sau */
+.back .han{font-size:90px; margin-bottom:4px; line-height: 1.2;}
+/* Phóng to phiên âm (Pinyin) */
+.pinyin{font-size:60px;font-weight:700;color:#2b6cb0;margin-bottom:4px}
+.pos{font-size:22px;font-style:italic;color:#718096;margin-bottom:8px}
+.meaning{font-size:28px;color:#2d3748;font-weight:500;margin-bottom:10px}
+.note{font-size:18px;color:#4a5568;background:#f7fafc;padding:10px 14px;border-radius:12px;border-left:4px solid #cbd5e0;max-width:90%;margin:0 auto;line-height:1.4;text-align:left;}
+.note i{font-style:italic;}
+.controls{display:flex;gap:12px;justify-content:center;margin-top:22px}
+button{
+  border:0;border-radius:14px;padding:13px 20px;font-size:16px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+.extra{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.shuffle{background:#e9f8ef}
+@media(max-width:520px){
+ .app{padding-top:20px}.card{height:410px}
+ .front .han{font-size:110px}
+ .back .han{font-size:80px}
+ .pinyin{font-size:45px}
+ .pos{font-size:20px}
+ .meaning{font-size:24px}
+ .note{font-size:16px; padding:10px 12px;}
+ .controls button{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 18 – TỪ MỚI</h1>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="han zh" id="frontHan"></div>
+      </div>
+      <div class="face back">
+        <div class="han zh" id="backHan"></div>
+        <div class="pinyin" id="pinyin"></div>
+        <div class="pos" id="pos"></div>
+        <div class="meaning" id="meaning"></div>
+        <div class="note" id="note" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+  <div class="extra">
+    <button class="shuffle" onclick="event.stopPropagation();shuffleCards()">🔀 Trộn từ</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  {
+    "han": "会",
+    "pinyin": "huì",
+    "pos": "trợ động từ",
+    "meaning": "có thể, biết",
+    "note": "làm gì"
+  },
+  {
+    "han": "游泳",
+    "pinyin": "yóuyǒng",
+    "pos": "động từ",
+    "meaning": "bơi lội",
+    "note": ""
+  },
+  {
+    "han": "得",
+    "pinyin": "de",
+    "pos": "trợ từ",
+    "meaning": "dùng để nối bổ ngữ trạng thái",
+    "note": ""
+  },
+  {
+    "han": "羡慕",
+    "pinyin": "xiànmù",
+    "pos": "động từ",
+    "meaning": "ngưỡng mộ, ghen tị",
+    "note": ""
+  },
+  {
+    "han": "旱鸭子",
+    "pinyin": "hànyāzi",
+    "pos": "danh từ",
+    "meaning": "người không biết bơi",
+    "note": ""
+  },
+  {
+    "han": "运动",
+    "pinyin": "yùndòng",
+    "pos": "danh từ",
+    "meaning": "thể thao, vận động",
+    "note": ""
+  },
+  {
+    "han": "爱",
+    "pinyin": "ài",
+    "pos": "động từ",
+    "meaning": "thích, yêu",
+    "note": ""
+  },
+  {
+    "han": "踢",
+    "pinyin": "tī",
+    "pos": "động từ",
+    "meaning": "đá",
+    "note": "bóng, sút"
+  },
+  {
+    "han": "足球",
+    "pinyin": "zúqiú",
+    "pos": "danh từ",
+    "meaning": "bóng đá",
+    "note": ""
+  },
+  {
+    "han": "球星",
+    "pinyin": "qiúxīng",
+    "pos": "danh từ",
+    "meaning": "ngôi sao bóng đá",
+    "note": ""
+  },
+  {
+    "han": "棒",
+    "pinyin": "bàng",
+    "pos": "tính từ",
+    "meaning": "tuyệt vời, giỏi, xuất sắc",
+    "note": ""
+  },
+  {
+    "han": "队",
+    "pinyin": "duì",
+    "pos": "danh từ",
+    "meaning": "đội, nhóm",
+    "note": ""
+  },
+  {
+    "han": "比赛",
+    "pinyin": "bǐsài",
+    "pos": "danh từ",
+    "meaning": "trận đấu, cuộc thi",
+    "note": ""
+  },
+  {
+    "han": "女朋友",
+    "pinyin": "nǚpéngyou",
+    "pos": "danh từ",
+    "meaning": "bạn gái",
+    "note": ""
+  },
+  {
+    "han": "女",
+    "pinyin": "nǚ",
+    "pos": "tính từ",
+    "meaning": "nữ, giống cái",
+    "note": ""
+  },
+  {
+    "han": "音乐会",
+    "pinyin": "yīnyuèhuì",
+    "pos": "danh từ",
+    "meaning": "buổi hòa nhạc",
+    "note": ""
+  },
+  {
+    "han": "得",
+    "pinyin": "děi",
+    "pos": "trợ động từ",
+    "meaning": "phải, cần phải",
+    "note": ""
+  },
+  {
+    "han": "赢",
+    "pinyin": "yíng",
+    "pos": "động từ",
+    "meaning": "thắng, chiến thắng",
+    "note": ""
+  },
+  {
+    "han": "估计",
+    "pinyin": "gūjì",
+    "pos": "động từ",
+    "meaning": "ước tính, dự đoán",
+    "note": ""
+  },
+  {
+    "han": "一定",
+    "pinyin": "yīdìng",
+    "pos": "phó từ",
+    "meaning": "nhất định, chắc chắn",
+    "note": ""
+  },
+  {
+    "han": "输",
+    "pinyin": "shū",
+    "pos": "động từ",
+    "meaning": "thua, thất bại",
+    "note": ""
+  },
+  {
+    "han": "打（球）",
+    "pinyin": "dǎ(qiú)",
+    "pos": "động từ",
+    "meaning": "đánh, chơi",
+    "note": "các môn dùng vợt hoặc bóng"
+  },
+  {
+    "han": "网球",
+    "pinyin": "wǎngqiú",
+    "pos": "danh từ",
+    "meaning": "quần vợt, tennis",
+    "note": ""
+  },
+  {
+    "han": "篮球",
+    "pinyin": "lánqiú",
+    "pos": "danh từ",
+    "meaning": "bóng rổ",
+    "note": ""
+  },
+  {
+    "han": "做",
+    "pinyin": "zuò",
+    "pos": "động từ",
+    "meaning": "làm, nấu",
+    "note": "ăn"
+  },
+  {
+    "han": "打字",
+    "pinyin": "dǎzì",
+    "pos": "động từ",
+    "meaning": "đánh máy, gõ chữ",
+    "note": ""
+  },
+  {
+    "han": "吸烟",
+    "pinyin": "xīyān",
+    "pos": "động từ",
+    "meaning": "hút thuốc",
+    "note": ""
+  },
+  {
+    "han": "抽烟",
+    "pinyin": "chōuyān",
+    "pos": "động từ",
+    "meaning": "hút thuốc",
+    "note": ""
+  },
+  {
+    "han": "场",
+    "pinyin": "chǎng",
+    "pos": "lượng từ",
+    "meaning": "trận, ván",
+    "note": "dùng cho trận đấu, buổi biểu diễn…"
+  },
+  {
+    "han": "早",
+    "pinyin": "zǎo",
+    "pos": "tính từ",
+    "meaning": "sớm",
+    "note": ""
+  },
+  {
+    "han": "晚",
+    "pinyin": "wǎn",
+    "pos": "tính từ",
+    "meaning": "muộn, trễ",
+    "note": ""
+  }
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function render(){
+  const c = cards[index];
+  document.getElementById('frontHan').textContent = c.han;
+  document.getElementById('backHan').textContent = c.han;
+  document.getElementById('pinyin').textContent = c.pinyin;
+  document.getElementById('pos').textContent = c.pos;
+  document.getElementById('meaning').innerHTML = c.meaning;
+  
+  const noteEl = document.getElementById('note');
+  if(c.note && c.note.trim() !== ""){
+    noteEl.innerHTML = c.note;
+    noteEl.style.display = "block";
+  } else {
+    noteEl.style.display = "none";
+  }
+
+  document.getElementById('progress').textContent = `Từ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+function shuffleCards(){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  index=0; flipped=false; render();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){
+    e.preventDefault();
+    flipCard();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 18 – NGỮ PHÁP - Flashcard</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:#fdfbf7;
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(860px,96vw); padding:30px 0 40px}
+h1{text-align:center;margin:0 0 15px;font-size:32px; font-weight: bold;}
+.progress{text-align:center;font-size:18px;color:#444;margin-bottom:20px; font-weight: bold;}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:640px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 15px 45px rgba(0,0,0,.15);
+  display:flex; flex-direction:column; padding:36px; border:3px solid #eee; 
+  overflow-y: auto;
+}
+/* Tùy chỉnh thanh cuộn cho gọn đẹp khi nội dung dài */
+.face::-webkit-scrollbar { width: 8px; }
+.face::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; margin: 16px 0; }
+.face::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.face::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+.front{justify-content:flex-start; align-items:flex-start; text-align:left}
+.back{transform:rotateY(180deg); text-align:left; align-items:flex-start; justify-content:flex-start; padding-top:30px;}
+
+/* Các kiểu Highlight và Màu sắc làm nổi bật từ khóa */
+.hl-red { color: #dc2626; font-weight: bold; background-color: #fee2e2; padding: 2px 6px; border-radius: 4px; }
+.hl-blue { color: #ffffff; font-weight: bold; background-color: #2563eb; padding: 2px 6px; border-radius: 4px; }
+.hl-blue-soft { color: #1d4ed8; font-weight: bold; background-color: #dbeafe; padding: 2px 6px; border-radius: 4px; }
+.hl-green { color: #047857; font-weight: bold; background-color: #d1fae5; padding: 2px 6px; border-radius: 4px; }
+.hl-amber { color: #b45309; font-weight: bold; background-color: #fef3c7; padding: 2px 6px; border-radius: 4px; }
+.hl-purple { color: #6d28d9; font-weight: bold; background-color: #ede9fe; padding: 2px 6px; border-radius: 4px; }
+
+.formula-box {
+  background: #f8fafc;
+  border-left: 4px solid #2563eb;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-weight: bold;
+  font-size: 1.12em;
+  line-height: 1.65;
+  width: 100%;
+}
+
+.verb-tag {
+  display: inline-block;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin: 2px;
+  font-size: 0.95em;
+}
+.verb-tag b { color: #dc2626; font-size: 1.05em; }
+
+.zh-back { color: #2563eb; font-weight: bold; font-size: 1.35em; line-height: 1.3; display: inline-block; margin-top: 10px; margin-bottom: 2px; }
+.zh-back b { color: #dc2626; background-color: #fee2e2; padding: 0 4px; border-radius: 3px; }
+.pinyin-back { color: #666666; font-weight: bold; font-size: 1.08em; display: block; margin: 2px 0; }
+.vi-back { font-size: 1.0em; color: #333; display: block; margin-bottom: 12px; line-height: 1.4; }
+
+.title-front { text-align: center; width: 100%; font-size: 1.75em; font-weight: bold; margin-bottom: 10px; color: #111827; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; }
+.desc-front { font-size: 1.18em; color: #333; margin: 6px 0; text-align: left; width: 100%; line-height: 1.65; }
+.desc{font-size: 1.08em; color: #333; margin: 0; text-align: left; width: 100%; line-height: 1.35; }
+
+.controls{display:flex;gap:20px;justify-content:center;margin-top:30px}
+button{
+  border:0;border-radius:20px;padding:20px 35px;font-size:22px;
+  cursor:pointer;background:#e9eef7;color:#233044; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,.1);
+}
+button.primary{background:#2563eb;color:white}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h1 id="title">BÀI 18 – NGỮ PHÁP</h1>
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front" id="frontFace"></div>
+      <div class="face back" id="backFace"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()" id="prevBtn">← TRƯỚC</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">LẬT THẺ</button>
+    <button onclick="event.stopPropagation();nextCard()" id="nextBtn">TIẾP →</button>
+  </div>
+</div>
+
+<script>
+const cards = [
+  {
+    f: "<div class='title-front'>BIẾT LÀM, SẼ<br><span style='color:#dc2626;'>会</span></div>" +
+       "<div class='desc-front'>" +
+       "<span class='verb-tag'><b>会</b></span> có hai nghĩa chính<br><br>" +
+       "<span class='hl-blue'>Biết.</span> Diễn tả <span class='hl-amber'>kỹ năng học được</span> (biết làm gì đó nhờ <b>học tập, luyện tập</b>).<br>" +
+       "Phân biệt với <span class='verb-tag'><b>能</b></span>: liên quan đến <span class='hl-green'>cho phép, điều kiện khách quan</span>.<br><br>" +
+       "<span class='hl-purple'>Sẽ.</span> Diễn tả <span class='hl-red'>khả năng, sự có thể (phỏng đoán)</span>." +
+       "</div>",
+    b: "<div class='desc'>" +
+       "<span class='zh-back'>我<b>会</b>游泳。</span>" +
+       "<span class='pinyin-back'>(Wǒ huì yóuyǒng.)</span>" +
+       "<span class='vi-back'>(Tôi biết bơi.)</span>" +
+
+       "<span class='zh-back'>他<b>会</b>说一点儿汉语。</span>" +
+       "<span class='pinyin-back'>(Tā huì shuō yìdiǎnr Hànyǔ.)</span>" +
+       "<span class='vi-back'>(Anh ấy biết nói một chút tiếng Trung.)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>说汉语吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì shuō Hànyǔ ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết nói tiếng Trung không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>游泳吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì yóuyǒng ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết bơi không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>踢足球吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì tī zúqiú ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết đá bóng không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>打网球吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì dǎ wǎngqiú ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết đánh quần vợt không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>打篮球吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì dǎ lánqiú ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết chơi bóng rổ không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>做菜吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì zuòcài ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết nấu ăn không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>骑车吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì qíchē ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết đi xe đạp không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>打字吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì dǎzì ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết đánh máy không?)</span>" +
+
+       "<span class='zh-back'>英男<b>会</b>说汉语吗？</span>" +
+       "<span class='pinyin-back'>(Yīngnán huì shuō Hànyǔ ma?)</span>" +
+       "<span class='vi-back'>(Anh Nam biết nói tiếng Trung không?)</span>" +
+
+       "<span class='zh-back'>现在他能用汉语跟中国人聊天儿吗？</span>" +
+       "<span class='pinyin-back'>(Xiànzài tā néng yòng Hànyǔ gēn Zhōngguórén liáotiānr ma?)</span>" +
+       "<span class='vi-back'>(Bây giờ anh ấy có thể dùng tiếng Trung trò chuyện với người Trung Quốc không?)</span>" +
+
+       "<span class='zh-back'>她<b>会不会</b>游泳？</span>" +
+       "<span class='pinyin-back'>(Tā huì bu huì yóuyǒng?)</span>" +
+       "<span class='vi-back'>(Cô ấy có biết bơi không?)</span>" +
+
+       "<span class='zh-back'>她能游多少米？</span>" +
+       "<span class='pinyin-back'>(Tā néng yóu duōshao mǐ?)</span>" +
+       "<span class='vi-back'>(Cô ấy có thể bơi bao nhiêu mét?)</span>" +
+
+       "<span class='zh-back'>她能游八百米。</span>" +
+       "<span class='pinyin-back'>(Tā néng yóu bābǎi mǐ.)</span>" +
+       "<span class='vi-back'>(Cô ấy có thể bơi 800 mét.)</span>" +
+
+       "<span class='zh-back'>一号<b>会不会</b>打字？</span>" +
+       "<span class='pinyin-back'>(Yī hào huì bu huì dǎzì?)</span>" +
+       "<span class='vi-back'>(Nhất Hào có biết đánh máy không?)</span>" +
+
+       "<span class='zh-back'>她一分钟能打多少字？</span>" +
+       "<span class='pinyin-back'>(Tā yì fēnzhōng néng dǎ duōshao zì?)</span>" +
+       "<span class='vi-back'>(Một phút cô ấy có thể đánh được bao nhiêu chữ?)</span>" +
+
+       "<span class='zh-back'>— 她一分钟能打一百多个字。</span>" +
+       "<span class='pinyin-back'>(— Tā yì fēnzhōng néng dǎ yìbǎi duō gè zì.)</span>" +
+       "<span class='vi-back'>(Một phút cô ấy có thể đánh được hơn một trăm chữ.)</span>" +
+
+       "<span class='zh-back'>这位先生<b>会</b>抽烟吗？</span>" +
+       "<span class='pinyin-back'>(Zhè wèi xiānsheng huì chōuyān ma?)</span>" +
+       "<span class='vi-back'>(Vị tiên sinh này có biết hút thuốc không?)</span>" +
+
+       "<span class='zh-back'>在电影院里能不能抽烟？</span>" +
+       "<span class='pinyin-back'>(Zài diànyǐngyuàn lǐ néng bu néng chōuyān?)</span>" +
+       "<span class='vi-back'>(Trong rạp chiếu phim có thể hút thuốc được không?)</span>" +
+
+       "<span class='zh-back'>你<b>会</b>游泳吗？</span>" +
+       "<span class='pinyin-back'>(Nǐ huì yóuyǒng ma?)</span>" +
+       "<span class='vi-back'>(Bạn biết bơi không?)</span>" +
+
+       "<span class='zh-back'>这儿可以游泳吗？</span>" +
+       "<span class='pinyin-back'>(Zhèr kěyǐ yóuyǒng ma?)</span>" +
+       "<span class='vi-back'>(Ở đây có thể bơi được không?)</span>" +
+
+       "<span class='zh-back'>我估计巴西队<b>会</b>赢。</span>" +
+       "<span class='pinyin-back'>(Wǒ gūjì Bāxī duì huì yíng.)</span>" +
+       "<span class='vi-back'>(Tôi ước tính đội Brazil sẽ thắng.)</span>" +
+
+       "<span class='zh-back'>今天<b>不会</b>下雨吧？</span>" +
+       "<span class='pinyin-back'>(Jīntiān bú huì xiàyǔ ba?)</span>" +
+       "<span class='vi-back'>(Hôm nay chắc không mưa đâu nhỉ?)</span>" +
+
+       "<span class='zh-back'>今天<b>会</b>下雨吗？— 今天<b>不会</b>下雨。</span>" +
+       "<span class='pinyin-back'>(Jīntiān huì xiàyǔ ma? — Jīntiān bú huì xiàyǔ.)</span>" +
+       "<span class='vi-back'>(Hôm nay trời có mưa không?)</span>" +
+
+       "<span class='zh-back'>今天<b>会</b>下雨。</span>" +
+       "<span class='pinyin-back'>(Jīntiān huì xiàyǔ.)</span>" +
+       "<span class='vi-back'>(Hôm nay trời sẽ mưa.)</span>" +
+
+       "<span class='zh-back'>这件礼物你女儿<b>会不会</b>喜欢？</span>" +
+       "<span class='pinyin-back'>(Zhè jiàn lǐwù nǐ nǚ'ér huì bu huì xǐhuan?)</span>" +
+       "<span class='vi-back'>(Món quà này con gái bạn có thích không?)</span>" +
+
+       "<span class='zh-back'>她一定<b>会</b>喜欢。</span>" +
+       "<span class='pinyin-back'>(Tā yídìng huì xǐhuan.)</span>" +
+       "<span class='vi-back'>(Cháu chắc chắn sẽ thích.)</span>" +
+
+       "<span class='zh-back'>你估计这场比赛哪个队<b>会</b>赢？</span>" +
+       "<span class='pinyin-back'>(Nǐ gūjì zhè chǎng bǐsài nǎge duì huì yíng?)</span>" +
+       "<span class='vi-back'>(Bạn ước tính trận đấu này đội nào sẽ thắng?)</span>" +
+
+       "<span class='zh-back'>我估计巴西队<b>会</b>赢。</span>" +
+       "<span class='pinyin-back'>(Wǒ gūjì Bāxī duì huì yíng.)</span>" +
+       "<span class='vi-back'>(Tôi ước tính đội Brazil sẽ thắng.)</span>" +
+
+       "<span class='zh-back'>以后我们还<b>会</b>见面吗？</span>" +
+       "<span class='pinyin-back'>(Yǐhòu wǒmen hái huì jiànmiàn ma?)</span>" +
+       "<span class='vi-back'>(Sau này chúng ta còn gặp lại nhau không?)</span>" +
+
+       "<span class='zh-back'>以后我们还<b>会</b>见面。</span>" +
+       "<span class='pinyin-back'>(Yǐhòu wǒmen hái huì jiànmiàn.)</span>" +
+       "<span class='vi-back'>(Sau này chúng ta vẫn sẽ gặp lại nhau.)</span>" +
+       "</div>"
+  },
+  {
+    f: "<div class='title-front'>PHẢI<br><span style='color:#dc2626;'>得</span></div>" +
+       "<div class='desc-front'>" +
+       "Diễn tả <span class='hl-amber'>sự cần thiết khách quan</span> (phải làm gì đó vì <b>hoàn cảnh</b>, vì <b>tình huống đòi hỏi</b>).<br><br>" +
+       "Phủ định của: <span class='hl-red'>不用</span> (không cần)" +
+       "</div>",
+    b: "<div class='desc'>" +
+       "<span class='zh-back'>我女朋友要去听音乐会，我<b>得</b>陪她。</span>" +
+       "<span class='pinyin-back'>(Wǒ nǚpéngyou yào qù tīng yīnyuèhuì, wǒ děi péi tā.)</span>" +
+       "<span class='vi-back'>(Bạn gái tôi phải đi nghe hòa nhạc, tôi phải đi cùng cô ấy.)</span>" +
+
+       "<span class='zh-back'>西蒙病了，今天不能来上课，我<b>得</b>告诉老师一下儿。</span>" +
+       "<span class='pinyin-back'>(Xīmēng bìng le, jīntiān bù néng lái shàngkè, wǒ děi gàosu lǎoshī yíxiàr.)</span>" +
+       "<span class='vi-back'>(Simon ốm, hôm nay không đến lớp được, tôi phải báo với thầy một tiếng.)</span>" +
+
+       "<span class='zh-back'><b>不用</b>了，我已经告诉老师了。</span>" +
+       "<span class='pinyin-back'>(Búyòng le, wǒ yǐjīng gàosu lǎoshī le.)</span>" +
+       "<span class='vi-back'>(Không cần đâu, tôi đã báo với thầy rồi.)</span>" +
+
+       "<span class='zh-back'>要考试了，我<b>得</b>好好儿复习。</span>" +
+       "<span class='pinyin-back'>(Yào kǎoshì le, wǒ děi hǎohāor fùxí.)</span>" +
+       "<span class='vi-back'>(Sắp thi rồi, tôi phải ôn tập tử tế.)</span>" +
+
+       "<span class='zh-back'>外边下雨了，我<b>得</b>带伞。</span>" +
+       "<span class='pinyin-back'>(Wàibian xiàyǔ le, wǒ děi dài sǎn.)</span>" +
+       "<span class='vi-back'>(Bên ngoài mưa rồi, tôi phải mang ô.)</span>" +
+
+       "<span class='zh-back'>这孩子病了，我<b>得</b>带他去医院。</span>" +
+       "<span class='pinyin-back'>(Zhè háizi bìng le, wǒ děi dài tā qù yīyuàn.)</span>" +
+       "<span class='vi-back'>(Đứa bé này ốm rồi, tôi phải đưa nó đi bệnh viện.)</span>" +
+
+       "<span class='zh-back'>那儿离这儿比较远，我们<b>得</b>早点儿出发。</span>" +
+       "<span class='pinyin-back'>(Nàr lí zhèr bǐjiào yuǎn, wǒmen děi zǎo diǎnr chūfā.)</span>" +
+       "<span class='vi-back'>(Chỗ đó cách đây khá xa, chúng ta phải xuất phát sớm một chút.)</span>" +
+       "</div>"
+  },
+  {
+    f: "<div class='title-front'>BỔ NGỮ TRẠNG THÁI<br><span style='color:#dc2626;'>得</span></div>" +
+       "<div class='desc-front'>" +
+       "<b>Bổ ngữ</b> là thành phần bổ sung đứng sau <span class='hl-blue-soft'>động từ</span> hoặc <span class='hl-amber'>tính từ</span> để giải thích thêm, làm rõ nghĩa, cho biết là: <span class='hl-purple'>làm như thế nào</span>.<br>" +
+       "Bổ ngữ chỉ trạng thái của hành động gọi là <span class='hl-green'>bổ ngữ trạng thái</span>. Bổ ngữ trạng thái đơn giản thường do <span class='hl-amber'>tính từ</span> đảm nhiệm, giữa động từ và bổ ngữ trạng thái dùng trợ từ kết cấu <span class='verb-tag'><b>得</b></span> để nối." +
+       "<div class='formula-box' style='border-left-color:#dc2626; text-align:center;'>" +
+       "<span class='hl-blue-soft'>Động từ</span> + <span class='hl-red'>得</span> + <span class='hl-amber'>tính từ</span>" +
+       "</div>" +
+       "Phủ định: <span class='hl-red'>得不</span><br><br>" +
+       "Khi động từ vừa có tân ngữ vừa có bổ ngữ trạng thái, phải <b>lặp lại động từ sau tân ngữ</b>." +
+       "<div class='formula-box' style='border-left-color:#2563eb; text-align:center;'>" +
+       "<span class='hl-blue-soft'>Động từ</span> + <span class='hl-green'>Tân ngữ</span> + <span class='hl-blue-soft'>Động từ</span> + <span class='hl-red'>得</span> + <span class='hl-purple'>Bổ ngữ</span>" +
+       "</div>" +
+       "<span class='verb-tag'>我唱歌<b>唱得</b>不错。</span><br><br>" +
+       "Nếu muốn <b>nhấn mạnh tân ngữ</b> hoặc <b>tân ngữ phức tạp</b>, có thể đưa tân ngữ lên <b>trước động từ</b> hoặc <b>trước chủ ngữ</b>.<br>" +
+       "<span class='verb-tag'>他汉字<b>写得</b>不太好。</span>" +
+       "</div>",
+    b: "<div class='desc'>" +
+       "<span class='zh-back'>你游泳游<b>得</b>怎么样？</span>" +
+       "<span class='pinyin-back'>(Nǐ yóuyǒng yóu de zěnmeyàng?)</span>" +
+       "<span class='vi-back'>(Bạn bơi bơi thế nào?)</span>" +
+
+       "<span class='zh-back'>我游<b>得</b>不错。</span>" +
+       "<span class='pinyin-back'>(Wǒ yóu de búcuò.)</span>" +
+       "<span class='vi-back'>(Tôi bơi không tồi.)</span>" +
+
+       "<span class='zh-back'>他球踢<b>得</b>真棒！</span>" +
+       "<span class='pinyin-back'>(Tā qiú tī de zhēn bàng!)</span>" +
+       "<span class='vi-back'>(Anh ấy đá bóng hay thật!)</span>" +
+
+       "<span class='zh-back'>我游<b>得</b>不错，能游八百米呢。</span>" +
+       "<span class='pinyin-back'>(Wǒ yóu de búcuò, néng yóu bābǎi mǐ ne.)</span>" +
+       "<span class='vi-back'>(Tôi bơi không tồi, bơi được tám trăm mét đấy.)</span>" +
+
+       "<span class='zh-back'>他球踢<b>得</b>棒极了。</span>" +
+       "<span class='pinyin-back'>(Tā qiú tī de bàng jíle.)</span>" +
+       "<span class='vi-back'>(Anh ấy đá bóng hay tuyệt.)</span>" +
+
+       "<span class='zh-back'>我足球踢<b>得</b>不太好。</span>" +
+       "<span class='pinyin-back'>(Wǒ zúqiú tī de bú tài hǎo.)</span>" +
+       "<span class='vi-back'>(Tôi đá bóng không giỏi lắm.)</span>" +
+
+       "<span class='zh-back'>踢<b>得</b>不怎么样。</span>" +
+       "<span class='pinyin-back'>(Tī de bù zěnmeyàng.)</span>" +
+       "<span class='vi-back'>(Đá không được lắm.)</span>" +
+
+       "<span class='zh-back'>莉莉唱<b>得</b>好不好？</span>" +
+       "<span class='pinyin-back'>(Lìlì chàng de hǎo bu hǎo?)</span>" +
+       "<span class='vi-back'>(Lily hát có hay không?)</span>" +
+
+       "<span class='zh-back'>你游泳游<b>得</b>好不好？</span>" +
+       "<span class='pinyin-back'>(Nǐ yóuyǒng yóu de hǎo bu hǎo?)</span>" +
+       "<span class='vi-back'>(Bạn bơi có giỏi không?)</span>" +
+
+       "<span class='zh-back'>我唱歌唱<b>得</b>不错。</span>" +
+       "<span class='pinyin-back'>(Wǒ chànggē chàng de búcuò.)</span>" +
+       "<span class='vi-back'>(Tôi hát hát không tồi.)</span>" +
+
+       "<span class='zh-back'>保罗踢球踢<b>得</b>很好。</span>" +
+       "<span class='pinyin-back'>(Bǎoluó tīqiú tī de hěn hǎo.)</span>" +
+       "<span class='vi-back'>(Paul đá bóng đá rất hay.)</span>" +
+
+       "<span class='zh-back'>西蒙汉语说<b>得</b>不错，汉字写<b>得</b>不太好。</span>" +
+       "<span class='pinyin-back'>(Xīmēng Hànyǔ shuō de búcuò, Hànzì xiě de bú tài hǎo.)</span>" +
+       "<span class='vi-back'>(Simon nói tiếng Trung không tồi, viết chữ Hán không giỏi lắm.)</span>" +
+
+       "<span class='zh-back'>昨天的作业你们做<b>得</b>怎么样？</span>" +
+       "<span class='pinyin-back'>(Zuótiān de zuòyè nǐmen zuò de zěnmeyàng?)</span>" +
+       "<span class='vi-back'>(Bài tập hôm qua các bạn làm thế nào?)</span>" +
+
+       "<span class='zh-back'>5号打篮球打<b>得</b>棒极了。</span>" +
+       "<span class='pinyin-back'>(Wǔ hào dǎ lánqiú dǎ de bàng jíle.)</span>" +
+       "<span class='vi-back'>(Số 5 chơi bóng rổ hay tuyệt.)</span>" +
+
+       "<span class='zh-back'>爷爷睡<b>得</b>很早。</span>" +
+       "<span class='pinyin-back'>(Yéye shuì de hěn zǎo.)</span>" +
+       "<span class='vi-back'>(Ông ngủ rất sớm.)</span>" +
+
+       "<span class='zh-back'>爷爷睡<b>得</b>有点儿晚。</span>" +
+       "<span class='pinyin-back'>(Yéye shuì de yǒudiǎnr wǎn.)</span>" +
+       "<span class='vi-back'>(Ông ngủ hơi muộn.)</span>" +
+
+       "<span class='zh-back'>孩子们玩儿<b>得</b>很高兴。</span>" +
+       "<span class='pinyin-back'>(Háizimen wánr de hěn gāoxìng.)</span>" +
+       "<span class='vi-back'>(Bọn trẻ chơi rất vui.)</span>" +
+
+       "<span class='zh-back'>他骑车骑<b>得</b>很好。</span>" +
+       "<span class='pinyin-back'>(Tā qíchē qí de hěn hǎo.)</span>" +
+       "<span class='vi-back'>(Anh ấy đạp xe đạp rất giỏi.)</span>" +
+       "</div>"
+  }
+];
+
+let idx = 0;
+
+function render() {
+  const frontEl = document.getElementById('frontFace');
+  const backEl = document.getElementById('backFace');
+  frontEl.innerHTML = cards[idx].f;
+  backEl.innerHTML = cards[idx].b;
+  frontEl.scrollTop = 0;
+  backEl.scrollTop = 0;
+  document.getElementById('progress').innerText = `Thẻ ${idx + 1} / ${cards.length}`;
+}
+
+function flipCard() {
+  document.getElementById('card').classList.toggle('flipped');
+}
+
+function nextCard() {
+  idx = (idx + 1) % cards.length;
+  document.getElementById('card').classList.remove('flipped');
+  render();
+}
+
+function prevCard() {
+  idx = (idx - 1 + cards.length) % cards.length;
+  document.getElementById('card').classList.remove('flipped');
+  render();
+}
+
+document.addEventListener('keydown', function(event) {
+  if (event.key === ' ' || event.key === 'Enter') {
+    flipCard();
+    event.preventDefault();
+  } else if (event.key === 'ArrowRight') {
+    nextCard();
+  } else if (event.key === 'ArrowLeft') {
+    prevCard();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
